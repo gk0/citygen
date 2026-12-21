@@ -60,40 +60,40 @@ void ToolView::OnChar(wxKeyEvent& e)
 		break;
 	case WXK_PAGEUP:
 	case WXK_NUMPAD_PAGEUP:
-		_worldFrame->cameraNodeMove(_worldFrame->getCameraNode()->getPosition() +
+		_worldFrame->cameraNodeMove(
 			_worldFrame->getCameraNode()->getOrientation() * Vector3(0.0f,_moveSpeed,0.0f));
 		break;
 	case WXK_PAGEDOWN:
 	case WXK_NUMPAD_PAGEDOWN:
-		_worldFrame->cameraNodeMove(_worldFrame->getCameraNode()->getPosition() +
+		_worldFrame->cameraNodeMove(
 			_worldFrame->getCameraNode()->getOrientation() * Vector3(0.0f,-_moveSpeed,0.0f));
 		break;
 	case 'w':
 	case 'W':
 	case WXK_UP:
 	case WXK_NUMPAD_UP:
-		_worldFrame->cameraNodeMove(_worldFrame->getCameraNode()->getPosition() +
+		_worldFrame->cameraNodeMove(
 			_worldFrame->getCameraNode()->getOrientation() * Vector3(0.0f, 0.0f, -_moveSpeed));
 		break;
 	case 's':
 	case 'S':
 	case WXK_DOWN:
 	case WXK_NUMPAD_DOWN:
-		_worldFrame->cameraNodeMove(_worldFrame->getCameraNode()->getPosition() +
+		_worldFrame->cameraNodeMove(
 			_worldFrame->getCameraNode()->getOrientation() * Vector3(0.0f, 0.0f, _moveSpeed));
 		break;
 	case 'a':
 	case 'A':
 	case WXK_LEFT:
 	case WXK_NUMPAD_LEFT:
-		_worldFrame->cameraNodeMove(_worldFrame->getCameraNode()->getPosition() +
+		_worldFrame->cameraNodeMove(
 			_worldFrame->getCameraNode()->getOrientation() * Vector3(-_moveSpeed, 0.0f, 0.0f));
 		break;
 	case 'd':
 	case 'D':
 	case WXK_RIGHT:
 	case WXK_NUMPAD_RIGHT:
-		_worldFrame->cameraNodeMove(_worldFrame->getCameraNode()->getPosition() +
+		_worldFrame->cameraNodeMove(
 			_worldFrame->getCameraNode()->getOrientation() * Vector3(_moveSpeed, 0.0f, 0.0f));
 		break;
 
