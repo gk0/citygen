@@ -44,6 +44,57 @@ set(CITYGEN_OPTS
     -Wno-write-strings -Wno-deprecated-declarations
 )
 
+if(WIN32)
+    # --- Windows (MSYS2 mingw64 toolchain; OGRE built via .github/workflows/ogre-win) ---
+    set(MSYS2_PREFIX "" CACHE PATH "MSYS2 mingw64 prefix (boost; wx on native CI)")
+    set(WX_PREFIX "${MSYS2_PREFIX}" CACHE PATH "wxWidgets static prefix")
+    set(OGRE_WIN_BUILD "" CACHE PATH ".github/workflows/ogre-win build dir (OgreMain.dll + import lib)")
+
+    # OGRE headers: source-tree layout (ogre-win trial) vs installed SDK layout
+    if(EXISTS "${OGRE_HOME}/OgreMain/include/OgreRoot.h")
+        set(OGRE_INCLUDE_DIR "${OGRE_HOME}/OgreMain/include")
+    else()
+        set(OGRE_INCLUDE_DIR "${OGRE_HOME}/include/OGRE")
+    endif()
+
+    add_executable(citygen WIN32 ${CITYGEN_SOURCES} citygen.rc)
+    # static-wx setup.h path differs between MSYS2's pacman build and a
+    # cross-configure build (which embeds the host triplet)
+    foreach(WX_CFG msw-unicode-static-3.2 x86_64-w64-mingw32-msw-unicode-static-3.2)
+        if(EXISTS "${WX_PREFIX}/lib/wx/include/${WX_CFG}/wx/setup.h")
+            set(WX_SETUP_DIR "${WX_PREFIX}/lib/wx/include/${WX_CFG}")
+            break()
+        endif()
+    endforeach()
+    target_include_directories(citygen PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${OGRE_INCLUDE_DIR}
+        ${MSYS2_PREFIX}/include
+        ${WX_SETUP_DIR}
+        ${WX_PREFIX}/include/wx-3.2)
+    # flags mirror `wx-config-static --cxxflags` (msw-unicode-static-3.2 build);
+    # static wx because MSYS2 ships no wxbase DLL (its dynamic base import lib
+    # dangles), and static boost for the same reason
+    target_compile_definitions(citygen PRIVATE ${CITYGEN_DEFS} __WXMSW__)
+    target_compile_options(citygen PRIVATE ${CITYGEN_OPTS})
+    target_link_libraries(citygen PRIVATE
+        tinyxml_static
+        ${OGRE_WIN_BUILD}/OgreMain.dll.a
+        ${MSYS2_PREFIX}/lib/libboost_filesystem-mt.a
+        ${WX_PREFIX}/lib/libwx_mswu_aui-3.2.a
+        ${WX_PREFIX}/lib/libwx_mswu_propgrid-3.2.a
+        ${WX_PREFIX}/lib/libwx_mswu_core-3.2.a
+        ${WX_PREFIX}/lib/libwx_baseu-3.2.a
+        # wx's bundled third-party libs (see wx-config --libs on static builds)
+        ${WX_PREFIX}/lib/libwxjpeg-3.2.a
+        ${WX_PREFIX}/lib/libwxpng-3.2.a
+        ${WX_PREFIX}/lib/libwxtiff-3.2.a
+        ${WX_PREFIX}/lib/libwxzlib-3.2.a
+        ${WX_PREFIX}/lib/libwxregexu-3.2.a
+        kernel32 user32 gdi32 comdlg32 winspool winmm shell32 shlwapi
+        comctl32 ole32 oleaut32 uuid rpcrt4 advapi32 version ws2_32
+        wininet oleacc uxtheme opengl32)
+else()
     add_executable(citygen ${CITYGEN_SOURCES})
     target_include_directories(citygen PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
@@ -74,12 +125,23 @@ set(CITYGEN_OPTS
         REQUIRED)
     target_link_libraries(citygen PRIVATE ${OGREMAIN_LIBRARY} tinyxml_static
         ${BOOST_FILESYSTEM_LIBRARY} GL X11)
+endif()
 
 # --- runtime dir: binary + media + the OGRE plugins citygen loads ---
 set(RUNTIME_DIR ${CMAKE_CURRENT_BINARY_DIR}/runtime)
 file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/Media DESTINATION ${RUNTIME_DIR})
 file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/bitmaps DESTINATION ${RUNTIME_DIR})
 
+if(WIN32)
+    # Plugins are loaded at runtime by name (Root::loadPlugin) and must sit
+    # next to the exe; DLL dependencies (wx, boost, mingw runtime, cg.dll) are
+    # staged separately by .github/workflows/ogre-win/stage-runtime.sh.
+    set(CG_PREFIX "" CACHE PATH "extracted NVIDIA Cg SDK (bin.x64 with cg.dll)")
+    set(RUNTIME_OGRE_PLUGINS
+        ${OGRE_WIN_BUILD}/RenderSystem_GL.dll
+        ${OGRE_WIN_BUILD}/Plugin_OctreeSceneManager.dll
+        ${OGRE_WIN_BUILD}/Plugin_CgProgramManager.dll)
+else()
     set(OGRE_CG_PLUGIN "${OGRE_HOME}/lib/OGRE/Plugin_CgProgramManager.so"
         CACHE FILEPATH "Path to OGRE's required Cg Program Manager plugin")
     if(NOT EXISTS "${OGRE_CG_PLUGIN}")
@@ -96,6 +158,7 @@ file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/bitmaps DESTINATION ${RUNTIME_DIR})
         ${OGRE_HOME}/lib/OGRE/RenderSystem_GL.so
         ${OGRE_HOME}/lib/OGRE/Plugin_OctreeSceneManager.so
         ${OGRE_CG_PLUGIN})
+endif()
 
 add_custom_command(TARGET citygen POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:citygen> ${RUNTIME_DIR}/
