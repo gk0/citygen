@@ -1,0 +1,10 @@
+Preserve the pointer-sized _findfirst result on Win64. A 32-bit long
+truncates the handle passed to _findnext and _findclose during resource setup.
+--- a/OgreMain/src/OgreFileSystem.cpp
++++ b/OgreMain/src/OgreFileSystem.cpp
+@@ -97,3 +97,4 @@
+     {
+-        long lHandle, res;
++        intptr_t lHandle;
++        int res;
+         struct _finddata_t tagData;

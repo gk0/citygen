@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Citygen
+Comment=Generate and edit 3D cities
+Exec=citygen %f
+Icon=citygen
+Terminal=false
+Categories=Graphics;3DGraphics;

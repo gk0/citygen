@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    if: github.event.created
+    uses: ./.github/workflows/ci.yml
+
+  windows:
+    if: github.event.created
+    uses: ./.github/workflows/windows.yml
+
+  publish:
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.windows.outputs.archive }}
+          skip-decompress: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.linux.outputs.appimage }}
+          skip-decompress: true
+      - name: Publish GitHub Release
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" "citygen-$version.zip" "citygen-$version-x86_64.AppImage" \
+            --verify-tag --title "Citygen $version" --generate-notes

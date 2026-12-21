@@ -5,6 +5,11 @@
 #include <wx/msgdlg.h>
 #include <wx/image.h>
 #include <OgreConfigFile.h>
+#include <cstdio>
+#ifdef __WXGTK__
+#include <gdk/gdkx.h>
+#include <GL/glx.h>
+#endif
 
 using namespace Ogre;
 
@@ -29,7 +34,32 @@ bool Application::OnInit()
 	if (!wxApp::OnInit())
 		return false;
 
-	InitializeOgre();
+#ifdef __WXGTK__
+	GdkDisplay* display = gdk_display_get_default();
+	if (!display || !GDK_IS_X11_DISPLAY(display))
+	{
+		std::fprintf(stderr, "Citygen requires X11 or XWayland. Start with GDK_BACKEND=x11.\n");
+		return false;
+	}
+	Display* xdisplay = GDK_DISPLAY_XDISPLAY(display);
+	int errorBase, eventBase;
+	if (!glXQueryExtension(xdisplay, &errorBase, &eventBase))
+	{
+		std::fprintf(stderr, "Citygen requires OpenGL. GLX is unavailable on this X11 display.\n");
+		return false;
+	}
+	int attributes[] = { GLX_RGBA, GLX_DOUBLEBUFFER, GLX_DEPTH_SIZE, 16, None };
+	XVisualInfo* visual = glXChooseVisual(xdisplay, DefaultScreen(xdisplay), attributes);
+	if (!visual)
+	{
+		std::fprintf(stderr, "Citygen requires a double-buffered OpenGL visual with at least 16 depth bits.\n");
+		return false;
+	}
+	XFree(visual);
+#endif
+
+	if (!InitializeOgre())
+		return false;
 
 	setupResources();
 	//loadResources();
@@ -93,13 +123,13 @@ bool Application::InitializeOgre()
 
 #if _DEBUG && WIN32
    // load render system plugins first !
-    _root->loadPlugin(".\\RenderSystem_GL_d");
-    _root->loadPlugin(".\\Plugin_CgProgramManager_d");
-    _root->loadPlugin(".\\Plugin_OctreeSceneManager_d");
+    _root->loadPlugin("./RenderSystem_GL_d");
+    _root->loadPlugin("./Plugin_CgProgramManager_d");
+    _root->loadPlugin("./Plugin_OctreeSceneManager_d");
 #else
-    _root->loadPlugin(".\\RenderSystem_GL");
-    _root->loadPlugin(".\\Plugin_CgProgramManager");
-    _root->loadPlugin(".\\Plugin_OctreeSceneManager");
+    _root->loadPlugin("./RenderSystem_GL");
+    _root->loadPlugin("./Plugin_CgProgramManager");
+    _root->loadPlugin("./Plugin_OctreeSceneManager");
 #endif
 
 	try

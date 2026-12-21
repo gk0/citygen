@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+
+# Citygen takes optional input and output paths relative to the caller.
+args=()
+for arg in "$@"; do
+    case "$arg" in
+        /*|-*) args+=("$arg") ;;
+        *) args+=("$PWD/$arg") ;;
+    esac
+done
+export GDK_BACKEND=x11
+cd "$APPDIR"
+exec ./citygen "${args[@]}"
